@@ -328,7 +328,7 @@
   .task-form-group textarea{resize:vertical;min-height:65px}
   .planner-fab{position:fixed;right:16px;bottom:90px;width:56px;height:56px;border-radius:50%;background:#334155;color:#fff;border:0;box-shadow:0 4px 12px rgba(0,0,0,.4);z-index:20;display:none;align-items:center;justify-content:center;cursor:pointer;transition:transform .1s}.planner-fab:active{transform:scale(.95)}.planner-fab svg{width:24px;height:24px;fill:currentColor}
   .planner-fab.show{display:block}
-  .day-planner-task{padding:8px 10px;border-radius:8px;background:#0f172a;margin:6px 0;font-size:13px}.planner-filter-row{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 10px 2px;color:#94a3b8;font-size:11px}.task-compact .task-card,.task-standard .task-card{background:color-mix(in srgb,var(--task-color,#3b82f6) 28%,#172033);border-left-color:var(--task-color,#3b82f6)}.task-done-btn{width:25px;height:25px;flex:0 0 25px;border:1px solid #94a3b8;border-radius:50%;background:transparent;color:#e2e8f0;font-size:16px;display:inline-flex;align-items:center;justify-content:center;padding:0}.task-done-btn.done{background:#22c55e;border-color:#22c55e;color:#052e16}.task-swipe-container.completed .task-compact-title{text-decoration:line-through;opacity:.55}
+  .day-planner-task{padding:8px 10px;border-radius:8px;background:#0f172a;margin:6px 0;font-size:13px}.planner-filter-row{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 10px 2px;color:#94a3b8;font-size:11px}.task-compact .task-card,.task-standard .task-card{background:color-mix(in srgb,var(--task-color,#3b82f6) 28%,#172033);border-left-color:var(--task-color,#3b82f6)}.planner-view-btn{height:34px;padding:0 9px;background:#334155;color:#e5e7eb;border:0;border-radius:8px;font-size:11px;font-weight:600}.planner-list{display:flex;flex-direction:column;gap:7px;padding:8px}.planner-list-item{display:flex;align-items:center;gap:9px;padding:10px;background:#1e293b;border-left:3px solid var(--task-color,#3b82f6);border-radius:9px}.planner-list-item.completed{opacity:.55;text-decoration:line-through}.planner-list-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px;font-size:13px}.planner-list-main b{color:#93c5fd}.planner-list-main span{font-weight:600;overflow-wrap:anywhere}.planner-list-main small{color:#94a3b8;overflow-wrap:anywhere}.task-list-delete{background:#334155;color:#fca5a5;border:0;border-radius:7px;width:30px;height:30px;font-size:19px}.planner-empty{padding:20px 12px;text-align:center;color:#64748b;font-size:13px}#plannerTimeGrid:has(.planner-list){height:auto!important;min-height:0!important;background:#0f172a!important}.task-done-btn{width:25px;height:25px;flex:0 0 25px;border:1px solid #94a3b8;border-radius:50%;background:transparent;color:#e2e8f0;font-size:16px;display:inline-flex;align-items:center;justify-content:center;padding:0}.task-done-btn.done{background:#22c55e;border-color:#22c55e;color:#052e16}.task-swipe-container.completed .task-compact-title{text-decoration:line-through;opacity:.55}
 
 </style>
 </head>
@@ -410,7 +410,7 @@
       <span class="planner-date-title" id="plannerDateTitle"></span>
       <button onclick="changePlannerDay(1)">›</button>
     </div>
-    <div class="planner-date-actions"><div class="planner-date-picker-wrap"><button class="planner-pick-date-btn" type="button" aria-label="Выбрать день" title="Выбрать день"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 3v4M8 3v4M3 10h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><input class="planner-date-input-overlay" type="date" id="plannerDatePicker" onchange="selectPlannerDate(this.value)" aria-label="Выбрать день"></div><button type="button" class="planner-today-btn" onclick="event.preventDefault();event.stopPropagation();goToTodayPlanner()">Сегодня</button></div>
+    <div class="planner-date-actions"><button type="button" class="planner-view-btn" id="plannerViewToggle" onclick="togglePlannerView()">Список</button><div class="planner-date-picker-wrap"><button class="planner-pick-date-btn" type="button" aria-label="Выбрать день" title="Выбрать день"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 3v4M8 3v4M3 10h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><input class="planner-date-input-overlay" type="date" id="plannerDatePicker" onchange="selectPlannerDate(this.value)" aria-label="Выбрать день"></div><button type="button" class="planner-today-btn" onclick="event.preventDefault();event.stopPropagation();goToTodayPlanner()">Сегодня</button></div>
   </div>
   <div id="plannerShiftsContainer"></div><div class="planner-filter-row"><label><input type="checkbox" id="hideCompletedTasks" onchange="setPlannerSetting(this.checked)"> Скрывать выполненные</label></div>
   <div class="card time-grid-card" id="plannerGridCard"><div id="plannerTimeGrid"></div></div>
@@ -675,7 +675,7 @@ let salaryYear = new Date().getFullYear();
 let salaryMonth = new Date().getMonth();
 let showAllPastMonths = false;
 let pendingSyncTemplateId = null;
-let plannerSettings = {hideCompleted:false};
+let plannerSettings = {hideCompleted:false,view:'timeline'};
 
 // Запуск приложения
 async function initApp() {
@@ -1543,6 +1543,7 @@ function renderDayPlannerTasks(key){
 }
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function setPlannerSetting(value){plannerSettings.hideCompleted=!!value;localStorage.setItem('planner_settings',JSON.stringify(plannerSettings));renderPlanner();}
+function togglePlannerView(){plannerSettings.view=plannerSettings.view==='timeline'?'list':'timeline';localStorage.setItem('planner_settings',JSON.stringify(plannerSettings));renderPlanner();}
 function changePlannerDay(delta){plannerDate.setDate(plannerDate.getDate()+delta);renderPlanner();}
 function goToTodayPlanner(){plannerDate=new Date();renderPlanner();}
 function openPlannerDatePicker(){const picker=document.getElementById('plannerDatePicker');picker.value=dateKey(plannerDate.getFullYear(),plannerDate.getMonth(),plannerDate.getDate());try{if(typeof picker.showPicker==='function'){picker.showPicker();return;}}catch(e){}picker.focus();picker.click();}
@@ -1635,8 +1636,15 @@ function renderPlanner(){
     const content='<button type="button" class="task-done-btn" data-task-key="'+key+'" data-task-id="'+escapeHtml(x.t.id)+'">'+(x.t.completed?'✓':'○')+'</button><div class="task-compact-main"><span class="task-compact-time">'+escapeHtml(x.t.time)+'</span><span class="task-compact-title">'+escapeHtml(x.title)+'</span>'+(durationLabel?'<span class="task-duration-note">'+escapeHtml(durationLabel)+'</span>':'')+'</div><div class="task-compact-actions">'+phoneAction+routeAction+'</div>';
     return '<div class="task-swipe-container '+(compact?'task-compact':'task-standard')+(x.t.completed?' completed':'')+'" style="top:'+x.start+'px;height:'+height+'px;z-index:'+(100+Math.round(x.start/10))+';--task-color:'+escapeHtml(x.t.color||'#3b82f6')+'" data-key="'+key+'" data-id="'+escapeHtml(x.t.id)+'"><button type="button" class="task-swipe-action" onclick="event.stopPropagation();deleteTask(this.parentElement.dataset.key,this.parentElement.dataset.id)">Удалить</button><div class="task-swipe-content"><div class="task-card">'+content+'</div></div></div>';
   }).join('');
-  document.getElementById('plannerTimeGrid').innerHTML='<div class="planner-hour-rows">'+rows.join('')+'</div><div class="planner-task-layer">'+cards+'</div>';
+  const grid=document.getElementById('plannerTimeGrid');
+  if(plannerSettings.view==='list'){
+    grid.style.height='auto';grid.style.minHeight='0';
+    grid.innerHTML=tasks.length?'<div class="planner-list">'+tasks.map(t=>'<div class="planner-list-item '+(t.completed?'completed':'')+'" style="--task-color:'+escapeHtml(t.color||'#3b82f6')+'"><button class="task-done-btn '+(t.completed?'done':'')+'" data-task-key="'+key+'" data-task-id="'+escapeHtml(t.id)+'">'+(t.completed?'✓':'○')+'</button><div class="planner-list-main" data-edit-id="'+escapeHtml(t.id)+'"><b>'+escapeHtml(t.time)+'</b><span>'+escapeHtml(t.title||t.phone||t.address||t.desc||'Задача')+'</span><small>'+escapeHtml(t.address||t.desc||'')+'</small></div><button class="task-list-delete" data-delete-id="'+escapeHtml(t.id)+'">×</button></div>').join('')+'</div>':'<div class="planner-empty">На этот день задач нет. Нажмите на карандаш, чтобы добавить задачу.</div>';
+  }else{grid.style.height='1440px';grid.style.minHeight='1440px';grid.innerHTML='<div class="planner-hour-rows">'+rows.join('')+'</div><div class="planner-task-layer">'+cards+'</div>';}
+  document.getElementById('plannerViewToggle').textContent=plannerSettings.view==='timeline'?'Список':'По времени';
   document.querySelectorAll('#plannerTimeGrid .task-done-btn').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();toggleTaskCompleted(btn.dataset.taskKey,btn.dataset.taskId);}));
+  document.querySelectorAll('#plannerTimeGrid .planner-list-main').forEach(el=>el.addEventListener('click',()=>openTaskModal(el.dataset.editId,key)));
+  document.querySelectorAll('#plannerTimeGrid .task-list-delete').forEach(btn=>btn.addEventListener('click',()=>deleteTask(key,btn.dataset.deleteId)));
   document.querySelectorAll('#plannerTimeGrid .task-card').forEach(card=>card.addEventListener('click',e=>{
     if(e.target.closest('.task-icon-btn'))return;
     const wrap=card.closest('.task-swipe-container');if(wrap)openTaskModal(wrap.dataset.id,wrap.dataset.key);
