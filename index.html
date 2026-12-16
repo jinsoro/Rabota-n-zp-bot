@@ -419,7 +419,7 @@
 <div class="add-task-modal" id="addTaskModal"><div class="inner">
   <h2 id="taskModalTitle">Новая задача</h2>
   <div class="task-form-group"><label>Время</label><input type="time" id="taskTimeInput" value="09:00"></div>
-  <div class="task-form-group"><label>◷ Длительность</label><select id="taskDurationInput" class="task-duration-select"><option value="0">Не указывать</option><option value="15">15 минут</option><option value="30">30 минут</option><option value="45">45 минут</option><option value="60">1 час</option><option value="90">1 час 30 минут</option><option value="120">2 часа</option><option value="150">2 часа 30 минут</option><option value="180">3 часа</option><option value="240">4 часа</option></select></div>
+  <div class="task-form-group"><label>◷ Длительность</label><select id="taskDurationInput" class="task-duration-select"><option value="60" selected>1 час</option><option value="0">Не указывать</option><option value="15">15 минут</option><option value="30">30 минут</option><option value="45">45 минут</option><option value="90">1 час 30 минут</option><option value="120">2 часа</option><option value="150">2 часа 30 минут</option><option value="180">3 часа</option><option value="240">4 часа</option></select></div>
   <div class="task-form-group"><label>Что нужно сделать?</label><input type="text" id="taskTitleInput" placeholder="Встреча, заказ, звонок"></div>
   <div class="task-form-group"><label>Адрес (необязательно)</label><input type="text" id="taskAddressInput" placeholder="Улица, дом, город" autocomplete="street-address"><div class="field-hint">Если адрес заполнен, кнопка «Маршрут» появится автоматически</div></div>
   <div class="task-form-group"><label>Телефон (необязательно)</label><input type="tel" id="taskPhoneInput" placeholder="+7 900 123-45-67" inputmode="tel" autocomplete="tel"></div>
@@ -583,16 +583,33 @@ const Storage = {
   encode(value, updatedAt) {
     return JSON.stringify({ __shiftAppStorage: 1, updatedAt, value: String(value) });
   },
-  cloudGet(key) {
+  cloudItem(key) {
     if (!tg?.CloudStorage) return Promise.resolve(null);
     return new Promise(resolve => {
-      try {
-        tg.CloudStorage.getItem(key, (err, value) => {
-          if (err || value == null || value === '') return resolve(null);
-          resolve(this.decode(value));
-        });
-      } catch (_) { resolve(null); }
+      try { tg.CloudStorage.getItem(key, (err, value) => resolve(err || value == null ? null : value)); }
+      catch (_) { resolve(null); }
     });
+  },
+  cloudSetItem(key, value) {
+    return new Promise(resolve => {
+      try { tg.CloudStorage.setItem(key, value, err => resolve(!err)); }
+      catch (_) { resolve(false); }
+    });
+  },
+  async cloudGet(key) {
+    if (!tg?.CloudStorage) return null;
+    const metaRaw = await this.cloudItem(key + '.meta');
+    if (metaRaw) {
+      try {
+        const meta = JSON.parse(metaRaw);
+        if (meta.version === 1 && Number.isInteger(meta.parts) && meta.parts > 0 && meta.parts <= 900) {
+          const chunks = await Promise.all(Array.from({length:meta.parts},(_,i)=>this.cloudItem(key+'.part.'+i)));
+          if (chunks.every(x=>typeof x==='string')) return {value:chunks.join(''),updatedAt:Number(meta.updatedAt)||0};
+        }
+      } catch (_) {}
+    }
+    const legacy = await this.cloudItem(key);
+    return legacy ? this.decode(legacy) : null;
   },
   async get(key) {
     const local = this.decode(localStorage.getItem(key));
@@ -604,25 +621,28 @@ const Storage = {
     return chosen.value;
   },
   set(key, value) {
-    const stamp = Date.now();
-    const encoded = this.encode(value, stamp);
-    // Локальная запись выполняется синхронно — интерфейс сразу видит актуальные данные.
+    const stamp = Date.now(), encoded = this.encode(value, stamp);
     localStorage.setItem(key, encoded);
     if (!tg?.CloudStorage) return Promise.resolve(true);
-    // Последовательная очередь не позволяет старой записи завершиться после новой.
     const previous = this.queues.get(key) || Promise.resolve();
-    const next = previous.catch(() => {}).then(() => new Promise(resolve => {
-      try {
-        tg.CloudStorage.setItem(key, encoded, err => {
-          if (err) console.warn('Не удалось сохранить данные в Telegram CloudStorage:', key, err);
-          resolve(!err);
-        });
-      } catch (err) {
-        console.warn('Ошибка Telegram CloudStorage:', err);
-        resolve(false);
+    const next = previous.catch(() => {}).then(async () => {
+      const size = 3000, raw = String(value), parts = Math.max(1, Math.ceil(raw.length / size));
+      const oldRaw = await this.cloudItem(key + '.meta');
+      let oldParts = 0;
+      try { oldParts = Number(JSON.parse(oldRaw || '{}').parts) || 0; } catch (_) {}
+      for (let i=0;i<parts;i++) {
+        const ok = await this.cloudSetItem(key+'.part.'+i,raw.slice(i*size,(i+1)*size));
+        if (!ok) { console.warn('Не удалось сохранить часть данных Telegram CloudStorage:',key,i); return false; }
       }
-    }));
-    this.queues.set(key, next);
+      const metaOk = await this.cloudSetItem(key+'.meta',JSON.stringify({version:1,updatedAt:stamp,parts}));
+      if (!metaOk) return false;
+      if (oldParts > parts && typeof tg.CloudStorage.removeItems === 'function') {
+        const stale = Array.from({length:oldParts-parts},(_,i)=>key+'.part.'+(parts+i));
+        try { await new Promise(resolve=>tg.CloudStorage.removeItems(stale,()=>resolve())); } catch (_) {}
+      }
+      return true;
+    });
+    this.queues.set(key,next);
     return next;
   }
 };
@@ -1527,7 +1547,7 @@ function addPlannerTaskForSelectedDate(){if(!selectedDate)return;plannerDate=new
 function openTaskModal(taskId=null,dateKeyStr=null){
   const idEl=document.getElementById('editingTaskId');
   if(taskId && dateKeyStr){const t=(plannerTasks[dateKeyStr]||[]).find(x=>x.id===taskId);if(!t)return;plannerDate=new Date(dateKeyStr+'T00:00:00');document.getElementById('taskModalTitle').textContent='Редактировать задачу';document.getElementById('taskTimeInput').value=t.time;document.getElementById('taskDurationInput').value=String(Number(t.duration)||0);document.getElementById('taskTitleInput').value=t.title;document.getElementById('taskPhoneInput').value=t.phone||extractTaskPhone(t.desc||'');document.getElementById('taskDescInput').value=t.desc||'';document.getElementById('taskAddressInput').value=t.address||'';idEl.value=t.id;}
-  else {document.getElementById('taskModalTitle').textContent='Новая задача';const now=new Date();document.getElementById('taskTimeInput').value=pad(now.getHours())+':'+pad(now.getMinutes());document.getElementById('taskDurationInput').value='0';document.getElementById('taskTitleInput').value='';document.getElementById('taskPhoneInput').value='';document.getElementById('taskDescInput').value='';document.getElementById('taskAddressInput').value='';idEl.value='';}
+  else {document.getElementById('taskModalTitle').textContent='Новая задача';const now=new Date();document.getElementById('taskTimeInput').value=pad(now.getHours())+':'+pad(now.getMinutes());document.getElementById('taskDurationInput').value='60';document.getElementById('taskTitleInput').value='';document.getElementById('taskPhoneInput').value='';document.getElementById('taskDescInput').value='';document.getElementById('taskAddressInput').value='';idEl.value='';}
   document.getElementById('addTaskModal').classList.add('open');
 }
 function closeTaskModal(){document.getElementById('addTaskModal').classList.remove('open');}
@@ -1591,9 +1611,8 @@ function renderPlanner(){
   const tasks=(plannerTasks[key]||[]).slice().sort((a,b)=>a.time.localeCompare(b.time));
   const prepared=tasks.map(t=>{
     const p=(t.time||'00:00').split(':').map(Number),start=Math.max(0,Math.min(1439,(p[0]||0)*60+(p[1]||0))),duration=Math.max(0,Number(t.duration)||0),effectiveDuration=duration||60;
-    const phone=extractTaskPhone(t.phone||((t.desc||'')+' '+(t.title||'')+' '+(t.address||'')));
-    const sourceText=(t.desc||'')+' '+(t.title||'');
-    const address=String(t.address||'').trim() || (/(улица|ул\.?|проспект|пр-т|пр\.?|переулок|пер\.?|дом|д\.?|корпус|строение|стр\.?|квартира|кв\.?|офис|набережная|шоссе|бульвар|площадь|\d{1,4}\s*[а-яa-z]?\s*[,])/i.test(sourceText)?sourceText.trim():'');
+    const phone=extractTaskPhone(t.phone||'');
+    const address=String(t.address||'').trim();
     return {t,start,end:start+effectiveDuration,duration,effectiveDuration,phone,address,title:t.title||phone||address||t.desc||'Задача'};
   });
   const rows=[];
