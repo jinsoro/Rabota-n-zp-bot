@@ -328,7 +328,7 @@
   .task-form-group textarea{resize:vertical;min-height:65px}
   .planner-fab{position:fixed;right:16px;bottom:90px;width:56px;height:56px;border-radius:50%;background:#334155;color:#fff;border:0;box-shadow:0 4px 12px rgba(0,0,0,.4);z-index:20;display:none;align-items:center;justify-content:center;cursor:pointer;transition:transform .1s}.planner-fab:active{transform:scale(.95)}.planner-fab svg{width:24px;height:24px;fill:currentColor}
   .planner-fab.show{display:block}
-  .day-planner-task{padding:8px 10px;border-radius:8px;background:#0f172a;margin:6px 0;font-size:13px}.planner-filter-row{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 10px 2px;color:#94a3b8;font-size:11px}.task-compact .task-card,.task-standard .task-card{background:color-mix(in srgb,var(--task-color,#3b82f6) 28%,#172033);border-left-color:var(--task-color,#3b82f6)}.planner-view-btn{height:34px;padding:0 9px;background:#334155;color:#e5e7eb;border:0;border-radius:8px;font-size:11px;font-weight:600}.planner-list{display:flex;flex-direction:column;gap:7px;padding:8px}.planner-list-item{display:flex;align-items:center;gap:9px;padding:10px;background:#1e293b;border-left:3px solid var(--task-color,#3b82f6);border-radius:9px}.planner-list-item.completed{opacity:.55;text-decoration:line-through}.planner-list-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px;font-size:13px}.planner-list-main b{color:#93c5fd}.planner-list-main span{font-weight:600;overflow-wrap:anywhere}.planner-list-main small{color:#94a3b8;overflow-wrap:anywhere}.task-list-delete{background:#334155;color:#fca5a5;border:0;border-radius:7px;width:30px;height:30px;font-size:19px}.planner-empty{padding:20px 12px;text-align:center;color:#64748b;font-size:13px}#plannerTimeGrid:has(.planner-list){height:auto!important;min-height:0!important;background:#0f172a!important}.task-done-btn{width:25px;height:25px;flex:0 0 25px;border:1px solid #94a3b8;border-radius:50%;background:transparent;color:#e2e8f0;font-size:16px;display:inline-flex;align-items:center;justify-content:center;padding:0}.task-done-btn.done{background:#22c55e;border-color:#22c55e;color:#052e16}.task-swipe-container.completed .task-compact-title{text-decoration:line-through;opacity:.55}
+  .day-planner-task{padding:8px 10px;border-radius:8px;background:#0f172a;margin:6px 0;font-size:13px}.planner-filter-row{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 10px 2px;color:#94a3b8;font-size:11px}.task-compact .task-card,.task-standard .task-card{background:color-mix(in srgb,var(--task-color,#3b82f6) 28%,#172033);border-left-color:var(--task-color,#3b82f6)}.day-planner-task label{display:flex;align-items:center;gap:7px}.day-planner-task.completed{opacity:.55;text-decoration:line-through}.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:#cbd5e1}.settings-row select{background:#0f172a;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:9px}.planner-view-btn{height:34px;padding:0 9px;background:#334155;color:#e5e7eb;border:0;border-radius:8px;font-size:11px;font-weight:600}.planner-list{display:flex;flex-direction:column;gap:7px;padding:8px}.planner-list-item{display:flex;align-items:center;gap:9px;padding:10px;background:#1e293b;border-left:3px solid var(--task-color,#3b82f6);border-radius:9px}.planner-list-item.completed{opacity:.55;text-decoration:line-through}.planner-list-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px;font-size:13px}.planner-list-main b{color:#93c5fd}.planner-list-main span{font-weight:600;overflow-wrap:anywhere}.planner-list-main small{color:#94a3b8;overflow-wrap:anywhere}.task-list-delete{background:#334155;color:#fca5a5;border:0;border-radius:7px;width:30px;height:30px;font-size:19px}.planner-empty{padding:20px 12px;text-align:center;color:#64748b;font-size:13px}#plannerTimeGrid:has(.planner-list){height:auto!important;min-height:0!important;background:#0f172a!important}.task-done-btn{width:25px;height:25px;flex:0 0 25px;border:1px solid #94a3b8;border-radius:50%;background:transparent;color:#e2e8f0;font-size:16px;display:inline-flex;align-items:center;justify-content:center;padding:0}.task-done-btn.done{background:#22c55e;border-color:#22c55e;color:#052e16}.task-swipe-container.completed .task-compact-title{text-decoration:line-through;opacity:.55}
 
 </style>
 </head>
@@ -453,6 +453,10 @@
   </div>
 
   <div class="card">
+    <div class="card-title">Настройки календаря</div>
+    <div class="settings-row"><label for="weekStartSelect">Начало недели</label><select id="weekStartSelect" onchange="setCalendarWeekStart(this.value)"><option value="1">Понедельник</option><option value="0">Воскресенье</option></select></div>
+  </div>
+  <div class="card">
     <div class="card-title">Резервная копия</div>
     <p style="font-size:12px;color:#94a3b8;margin:0 0 8px;line-height:1.4;">
       Экспорт сохранит все смены в файл. Импорт восстановит их, если данные потеряются.
@@ -481,7 +485,7 @@
   </button>
   <button id="tab-templates" onclick="switchTab('templates')">
     <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg></span>
-    <span>Мои смены</span>
+    <span>Инструменты</span>
   </button>
 </div>
 
@@ -675,7 +679,7 @@ let salaryYear = new Date().getFullYear();
 let salaryMonth = new Date().getMonth();
 let showAllPastMonths = false;
 let pendingSyncTemplateId = null;
-let plannerSettings = {hideCompleted:false,view:'timeline'};
+let plannerSettings = {hideCompleted:false,view:'timeline',weekStart:1};
 
 // Запуск приложения
 async function initApp() {
@@ -728,10 +732,11 @@ async function initApp() {
     }
   }
 
-  document.getElementById('dowRow').innerHTML = DOW.map(d => `<div class="dow">${d}</div>`).join('');
+  renderCalendarWeekdays();
   renderTemplates();
   renderCalendar();
   document.getElementById('hideCompletedTasks').checked=!!plannerSettings.hideCompleted;
+  document.getElementById('weekStartSelect').value=String(plannerSettings.weekStart??1);
   renderPlanner();
   checkBackupReminder();
 }
@@ -1205,10 +1210,12 @@ function updatePlaceUI(){
 }
 
 // Календарь
+function renderCalendarWeekdays(){const names=plannerSettings.weekStart===0?['Вс','Пн','Вт','Ср','Чт','Пт','Сб']:DOW;document.getElementById('dowRow').innerHTML=names.map(d=>`<div class="dow">${d}</div>`).join('');}
+function setCalendarWeekStart(value){plannerSettings.weekStart=Number(value)===0?0:1;localStorage.setItem('planner_settings',JSON.stringify(plannerSettings));renderCalendarWeekdays();renderCalendar();}
 function buildCalendarHtml(){
   const y = currentYear, m = currentMonth;
   const first = new Date(y, m, 1);
-  let startDow = (first.getDay() + 6) % 7;
+  let startDow = plannerSettings.weekStart===0?first.getDay():(first.getDay()+6)%7;
   const daysInMonth = new Date(y, m+1, 0).getDate();
   const prevMonthDays = new Date(y, m, 0).getDate();
   const totalCells = startDow + daysInMonth;
@@ -1318,7 +1325,7 @@ function renderTodayNotes(){
   let notesArr = [];
   if (dayNote.trim()) { notesArr.push(dayNote.trim()); }
   list.forEach(s => { if (s.note && s.note.trim()) { notesArr.push(`[${s.name}] ${s.note.trim()}`); } });
-  (plannerTasks[tKey] || []).slice().sort((a,b)=>a.time.localeCompare(b.time)).forEach(t=>notesArr.push(`⏰ ${t.time} ${t.title}${t.desc ? ' ('+t.desc+')' : ''}`));
+  (plannerTasks[tKey] || []).slice().sort((a,b)=>a.time.localeCompare(b.time)).forEach(t=>notesArr.push(`${t.completed?'✓':'•'} ${t.time} ${t.title||t.phone||t.address||t.desc||'Задача'}${t.desc ? ' ('+t.desc+')' : ''}`));
   if (notesArr.length === 0) { el.innerHTML = '<span class="no-notes">Нет заметок</span>'; } 
   else { el.textContent = notesArr.join('\n'); }
 }
@@ -1539,7 +1546,7 @@ function openDay(key){
 function renderDayPlannerTasks(key){
   const el=document.getElementById('dayPlannerBlock'); const tasks=(plannerTasks[key]||[]).slice().sort((a,b)=>a.time.localeCompare(b.time));
   if(!tasks.length){el.innerHTML='';return;}
-  el.innerHTML='<div class="card-title" style="margin-top:14px">Задачи из планера</div>'+tasks.map(t=>`<div class="day-planner-task"><b style="color:#38bdf8">${escapeHtml(t.time)}</b> — ${escapeHtml(t.title)}${t.desc?`<div style="color:#94a3b8;margin-top:3px">${escapeHtml(t.desc)}</div>`:''}</div>`).join('');
+  el.innerHTML='<div class="card-title" style="margin-top:14px">Задачи из планера</div>'+tasks.map(t=>`<div class="day-planner-task ${t.completed?'completed':''}"><label><input type="checkbox" ${t.completed?'checked':''} onchange="toggleTaskCompleted('${key}','${escapeHtml(t.id)}')"> <b style="color:#38bdf8">${escapeHtml(t.time)}</b> — ${escapeHtml(t.title||t.phone||t.address||t.desc||'Задача')}</label>${t.desc?`<div style="color:#94a3b8;margin-top:3px">${escapeHtml(t.desc)}</div>`:''}</div>`).join('');
 }
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function setPlannerSetting(value){plannerSettings.hideCompleted=!!value;localStorage.setItem('planner_settings',JSON.stringify(plannerSettings));renderPlanner();}
