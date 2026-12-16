@@ -328,7 +328,7 @@
   .task-form-group textarea{resize:vertical;min-height:65px}
   .planner-fab{position:fixed;right:16px;bottom:90px;width:56px;height:56px;border-radius:50%;background:#334155;color:#fff;border:0;box-shadow:0 4px 12px rgba(0,0,0,.4);z-index:20;display:none;align-items:center;justify-content:center;cursor:pointer;transition:transform .1s}.planner-fab:active{transform:scale(.95)}.planner-fab svg{width:24px;height:24px;fill:currentColor}
   .planner-fab.show{display:block}
-  .day-planner-task{padding:8px 10px;border-radius:8px;background:#0f172a;margin:6px 0;font-size:13px}
+  .day-planner-task{padding:8px 10px;border-radius:8px;background:#0f172a;margin:6px 0;font-size:13px}.task-done-btn{width:25px;height:25px;flex:0 0 25px;border:1px solid #94a3b8;border-radius:50%;background:transparent;color:#e2e8f0;font-size:16px;display:inline-flex;align-items:center;justify-content:center;padding:0}.task-done-btn.done{background:#22c55e;border-color:#22c55e;color:#052e16}.task-swipe-container.completed .task-compact-title{text-decoration:line-through;opacity:.55}
 
 </style>
 </head>
@@ -1556,9 +1556,10 @@ async function saveTask(){
   if(!time){alert('Укажите время');return;} if(!title&&!phone&&!address&&!desc){alert('Укажите название, телефон, адрес или комментарий');return;}
   const key=dateKey(plannerDate.getFullYear(),plannerDate.getMonth(),plannerDate.getDate());if(!plannerTasks[key])plannerTasks[key]=[];
   if(id){const i=plannerTasks[key].findIndex(t=>t.id===id);if(i>=0)plannerTasks[key][i]={...plannerTasks[key][i],time,duration,title,phone,desc,address};}
-  else plannerTasks[key].push({id:'task_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),time,duration,title,phone,desc,address});
+  else plannerTasks[key].push({id:'task_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),time,duration,title,phone,desc,address,completed:false});
   await Storage.set(PLANNER_KEY,JSON.stringify(plannerTasks));closeTaskModal();renderPlanner();updateCalendarGrid();renderTodayNotes();if(selectedDate===key)renderDayPlannerTasks(key);
 }
+function toggleTaskCompleted(key,id){const t=(plannerTasks[key]||[]).find(x=>x.id===id);if(!t)return;t.completed=!t.completed;Storage.set(PLANNER_KEY,JSON.stringify(plannerTasks));renderPlanner();renderTodayNotes();if(selectedDate===key)renderDayPlannerTasks(key);}
 async function deleteTask(key,id){if(!plannerTasks[key])return;plannerTasks[key]=plannerTasks[key].filter(t=>t.id!==id);if(!plannerTasks[key].length)delete plannerTasks[key];await Storage.set(PLANNER_KEY,JSON.stringify(plannerTasks));renderPlanner();updateCalendarGrid();renderTodayNotes();if(selectedDate===key)renderDayPlannerTasks(key);}
 function extractTaskPhone(value){
   // Ищем телефон отдельной последовательностью, не захватывая соседний текст.
@@ -1625,10 +1626,11 @@ function renderPlanner(){
     const phoneNumber=x.phone?'<a class="task-phone-number" href="tel:'+escapeHtml(x.phone)+'" onclick="event.preventDefault();event.stopPropagation();return openTaskPhone(\''+escapeHtml(x.phone)+'\')" aria-label="Позвонить по номеру '+escapeHtml(x.phone)+'">'+escapeHtml(x.phone)+'</a>':'';
     const routeAction=x.address?'<button type="button" class="task-icon-btn task-route-link" aria-label="Маршрут" title="Маршрут" onclick="event.stopPropagation();openTaskRoute(\''+escapeHtml(x.address).replace(/'/g,"&#39;")+'\')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></button>':'';
     const durationLabel=x.duration?(x.duration%60?Math.floor(x.duration/60)+' ч '+(x.duration%60)+' мин':x.duration/60+' ч'):'';
-    const content='<div class="task-compact-main"><span class="task-compact-time">'+escapeHtml(x.t.time)+'</span><span class="task-compact-title">'+escapeHtml(x.title)+'</span>'+(durationLabel?'<span class="task-duration-note">'+escapeHtml(durationLabel)+'</span>':'')+'</div><div class="task-compact-actions">'+phoneAction+routeAction+'</div>';
-    return '<div class="task-swipe-container '+(compact?'task-compact':'task-standard')+'" style="top:'+x.start+'px;height:'+height+'px;z-index:'+(100+Math.round(x.start/10))+'" data-key="'+key+'" data-id="'+escapeHtml(x.t.id)+'"><button type="button" class="task-swipe-action" onclick="event.stopPropagation();deleteTask(this.parentElement.dataset.key,this.parentElement.dataset.id)">Удалить</button><div class="task-swipe-content"><div class="task-card">'+content+'</div></div></div>';
+    const content='<button type="button" class="task-done-btn" data-task-key="'+key+'" data-task-id="'+escapeHtml(x.t.id)+'">'+(x.t.completed?'✓':'○')+'</button><div class="task-compact-main"><span class="task-compact-time">'+escapeHtml(x.t.time)+'</span><span class="task-compact-title">'+escapeHtml(x.title)+'</span>'+(durationLabel?'<span class="task-duration-note">'+escapeHtml(durationLabel)+'</span>':'')+'</div><div class="task-compact-actions">'+phoneAction+routeAction+'</div>';
+    return '<div class="task-swipe-container '+(compact?'task-compact':'task-standard')+(x.t.completed?' completed':'')+'" style="top:'+x.start+'px;height:'+height+'px;z-index:'+(100+Math.round(x.start/10))+'" data-key="'+key+'" data-id="'+escapeHtml(x.t.id)+'"><button type="button" class="task-swipe-action" onclick="event.stopPropagation();deleteTask(this.parentElement.dataset.key,this.parentElement.dataset.id)">Удалить</button><div class="task-swipe-content"><div class="task-card">'+content+'</div></div></div>';
   }).join('');
   document.getElementById('plannerTimeGrid').innerHTML='<div class="planner-hour-rows">'+rows.join('')+'</div><div class="planner-task-layer">'+cards+'</div>';
+  document.querySelectorAll('#plannerTimeGrid .task-done-btn').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();toggleTaskCompleted(btn.dataset.taskKey,btn.dataset.taskId);}));
   document.querySelectorAll('#plannerTimeGrid .task-card').forEach(card=>card.addEventListener('click',e=>{
     if(e.target.closest('.task-icon-btn'))return;
     const wrap=card.closest('.task-swipe-container');if(wrap)openTaskModal(wrap.dataset.id,wrap.dataset.key);
